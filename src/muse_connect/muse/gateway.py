@@ -690,14 +690,15 @@ class MuseGateway(MuseClient):
                 )
             except (sdk.GatewayError, sdk.AuthError) as exc:
                 raise self._rpc_failed("下载附件", exc) from None
-            if len(result) == len(resources):
-                self._media_cache[key] = (
-                    resources,
-                    [attachment.model_copy() for attachment in result],
-                )
-                self._media_cache.move_to_end(key)
-                if len(self._media_cache) > 128:
-                    self._media_cache.popitem(last=False)
+            # Cache partial or empty results too: a resource the upstream keeps
+            # reporting as missing must not be downloaded again on every poll.
+            self._media_cache[key] = (
+                resources,
+                [attachment.model_copy() for attachment in result],
+            )
+            self._media_cache.move_to_end(key)
+            if len(self._media_cache) > 128:
+                self._media_cache.popitem(last=False)
             return result
 
         return await self._serialized(load)
@@ -946,12 +947,18 @@ class MuseGateway(MuseClient):
                 has_in_flight = True
                 break
             safe_cursor = seq
-            if (
-                eligible
-                and not _commentary(event)
-                and (message := await self._message(event, session_id)) is not None
-            ):
-                messages.append(message)
+            if eligible and not _commentary(event):
+                try:
+                    message = await self._message(event, session_id)
+                except MuseAuthError:
+                    raise
+                except MuseError as exc:
+                    # One unreadable event (for example an expired media resource)
+                    # must not park the watcher on the same cursor forever.
+                    _LOG.warning("Muse event %s skipped (%s).", seq, type(exc).__name__)
+                    message = None
+                if message is not None:
+                    messages.append(message)
         return PollEventsResult(
             messages=messages, safe_cursor=safe_cursor, has_in_flight=has_in_flight
         )

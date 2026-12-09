@@ -413,6 +413,17 @@ def create_app(
             "proxy": proxy_manager.summary().model_dump(mode="json"),
             "pending_approvals_count": len(approvals),
             "active_bindings_count": len(await context.store.list_bindings()),
+            "watcher": {
+                "last_error": context.watcher.last_error,
+                "last_poll_at": (
+                    context.watcher.last_poll_at.isoformat()
+                    if context.watcher.last_poll_at
+                    else None
+                ),
+                "failures": context.watcher._failures,
+                "watched_sessions": context.watcher.watched_sessions_count,
+                "forwarded": context.watcher.forwarded_count,
+            },
         }
 
     @api.get("/settings")

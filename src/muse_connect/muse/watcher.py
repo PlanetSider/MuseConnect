@@ -199,7 +199,9 @@ class MuseWatcher:
         except Exception as exc:
             self.last_error = f"{type(exc).__name__}: {exc}"
             self._failures = min(6, self._failures + 1)
-            _LOG.warning("Muse watcher will retry (%s)", type(exc).__name__)
+            _LOG.warning(
+                "Muse watcher will retry (%s): %s", type(exc).__name__, str(exc)[:300]
+            )
         else:
             self.last_error = None
             self._auth_alerted = False

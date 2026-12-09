@@ -357,6 +357,13 @@ export interface Status {
   proxy?: ProxyStatusSummary;
   pending_approvals_count: number;
   active_bindings_count: number;
+  watcher?: {
+    last_error: string | null;
+    last_poll_at: string | null;
+    failures: number;
+    watched_sessions: number;
+    forwarded: number;
+  };
 }
 
 export interface MuseSession {
