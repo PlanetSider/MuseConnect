@@ -59,12 +59,14 @@
 ### Docker 单容器（推荐）
 
 ```bash
-git clone https://github.com/znc15/MuseConnect.git && cd MuseConnect
-cp .env.example .env                     # 修改 ADMIN_TOKEN；体验可先设 MUSE_CONNECT_MOCK=true
-mkdir -p data && docker compose up -d --build
+git clone https://github.com/PlanetSider/MuseConnect.git && cd MuseConnect
+# 所有运行变量都在 docker-compose.yml 的 environment 中，至少填入 ADMIN_TOKEN
+mkdir -p data && docker compose pull && docker compose up -d
 ```
 
 > Linux 若遇卷权限问题，先执行 `sudo install -d -o 10001 -g 10001 -m 0700 data`。
+
+> 镜像由 GitHub Actions 自动构建并推送至 **`ghcr.io/planetsider/museconnect`**：`main` 分支更新 `latest`，`v*` 标签生成 `0.5.2`、`0.5` 等版本标签。首次拉取若提示无权限，先执行 `docker login ghcr.io`。想从源码构建时，取消 `docker-compose.yml` 中 `build:` 两行注释并把 `image:` 换成自建标签，再执行 `docker compose up -d --build`。
 
 打开 **`http://127.0.0.1:8080`** 登录控制台：在 **Cookie 凭证** 页粘贴 `muse.ai` 的 `hatch_sess` 验证保存，在 **系统设置**（`/settings`）中直接启用并配置任意 IM 平台（保存后立即热生效，无需重启容器）。
 

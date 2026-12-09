@@ -10,7 +10,7 @@ import { channelLabel } from "@/lib/channels";
 import type { AboutInfo, ImChannel, UpdateCheckResult } from "@/lib/contracts";
 import { stampLabel, versionLabel } from "@/lib/presentation";
 
-const dockerUpgrade = "git pull origin main && docker compose up -d --build";
+const dockerUpgrade = "git pull origin main && docker compose pull && docker compose up -d";
 type UpdateState = Pick<Resource<UpdateCheckResult>, "data" | "loading" | "error">;
 
 function AboutHero({ about, checking, onCheck }: { about: AboutInfo; checking: boolean; onCheck: () => void }) {

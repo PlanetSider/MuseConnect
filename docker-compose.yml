@@ -1,78 +1,118 @@
 services:
   muse-connect:
-    build: .
-    env_file: .env
+    # 镜像由 GitHub Actions 自动构建并推送至 GHCR（见 .github/workflows/docker-publish.yml）
+    # 版本可用 MUSE_CONNECT_IMAGE 覆盖，例如 ghcr.io/planetsider/museconnect:0.5.2
+    image: ${MUSE_CONNECT_IMAGE:-ghcr.io/planetsider/museconnect:latest}
+    # 需要本地从源码构建时，取消下面两行注释，并把上面的 image 换成自建标签
+    # build:
+    #   context: .
+    # 本文件已包含全部运行变量，无需 .env；直接修改下方 environment 后重启容器即可。
     environment:
+      # ---- 服务与安全 ----
       MUSE_CONNECT_HOST: "0.0.0.0"
       MUSE_CONNECT_PORT: "8080"
       MUSE_CONNECT_DATA_DIR: /app/data
-      PROXY_ENABLED: "${PROXY_ENABLED:-}"
-      PROXY_ONLY: "${PROXY_ONLY:-false}"
-      HTTP_PROXY: "${HTTP_PROXY:-}"
-      HTTPS_PROXY: "${HTTPS_PROXY:-}"
-      MUSE_PROXY: "${MUSE_PROXY:-}"
-      TELEGRAM_PROXY: "${TELEGRAM_PROXY:-}"
-      STT_PROXY: "${STT_PROXY:-}"
-      TTS_PROXY: "${TTS_PROXY:-}"
-      ONEBOT_MEDIA_PROXY: "${ONEBOT_MEDIA_PROXY:-}"
-      NO_PROXY: "${NO_PROXY:-localhost,127.0.0.1,::1,host.docker.internal}"
-      # 初始推送配置；运行时在 Web 控制台 /push 或通过管理员 /push 命令修改。
-      PROACTIVE_PUSH_ENABLED: "${PROACTIVE_PUSH_ENABLED:-true}"
-      PROACTIVE_PUSH_TARGETS: "${PROACTIVE_PUSH_TARGETS-qq,telegram}"
-      PROACTIVE_PUSH_ROUTES: "${PROACTIVE_PUSH_ROUTES:-}"
-      PROACTIVE_FORWARD_MODE: "${PROACTIVE_FORWARD_MODE:-all_unhandled}"
-      PROACTIVE_WATCH_BOUND_SESSIONS: "${PROACTIVE_WATCH_BOUND_SESSIONS:-true}"
-      PROACTIVE_INCLUDE_SOURCE_PREFIX: "${PROACTIVE_INCLUDE_SOURCE_PREFIX:-false}"
-      # 官方 QQ Bot：WebSocket 或 /webhooks/qq-bot 回调。
-      QQ_BOT_ENABLED: "${QQ_BOT_ENABLED:-false}"
-      QQ_BOT_APP_ID: "${QQ_BOT_APP_ID:-}"
-      QQ_BOT_CLIENT_SECRET: "${QQ_BOT_CLIENT_SECRET:-}"
-      QQ_BOT_MODE: "${QQ_BOT_MODE:-websocket}"
-      QQ_BOT_SANDBOX: "${QQ_BOT_SANDBOX:-false}"
-      QQ_BOT_ADMIN_USERS: "${QQ_BOT_ADMIN_USERS:-}"
-      QQ_BOT_ALLOWED_USERS: "${QQ_BOT_ALLOWED_USERS:-}"
-      QQ_BOT_ALLOWED_GROUPS: "${QQ_BOT_ALLOWED_GROUPS:-}"
-      TELEGRAM_SYNC_COMMANDS: "${TELEGRAM_SYNC_COMMANDS:-true}"
-      TELEGRAM_REACTIONS_ENABLED: "${TELEGRAM_REACTIONS_ENABLED:-true}"
-      TELEGRAM_REACTION_APPROVALS: "${TELEGRAM_REACTION_APPROVALS:-true}"
-      TELEGRAM_PARSE_MODE: "${TELEGRAM_PARSE_MODE-HTML}"
-      # 飞书 / Lark：长连接或 /webhooks/feishu 回调。
-      FEISHU_ENABLED: "${FEISHU_ENABLED:-false}"
-      FEISHU_APP_ID: "${FEISHU_APP_ID:-}"
-      FEISHU_APP_SECRET: "${FEISHU_APP_SECRET:-}"
-      FEISHU_MODE: "${FEISHU_MODE:-long_connection}"
-      FEISHU_DOMAIN: "${FEISHU_DOMAIN:-feishu}"
-      FEISHU_VERIFICATION_TOKEN: "${FEISHU_VERIFICATION_TOKEN:-}"
-      FEISHU_ENCRYPT_KEY: "${FEISHU_ENCRYPT_KEY:-}"
-      FEISHU_ADMIN_USERS: "${FEISHU_ADMIN_USERS:-}"
-      FEISHU_ALLOWED_USERS: "${FEISHU_ALLOWED_USERS:-}"
-      FEISHU_ALLOWED_GROUPS: "${FEISHU_ALLOWED_GROUPS:-}"
-      # 钉钉机器人：Stream 模式。
-      DINGTALK_ENABLED: "${DINGTALK_ENABLED:-false}"
-      DINGTALK_CLIENT_ID: "${DINGTALK_CLIENT_ID:-}"
-      DINGTALK_CLIENT_SECRET: "${DINGTALK_CLIENT_SECRET:-}"
-      DINGTALK_ROBOT_CODE: "${DINGTALK_ROBOT_CODE:-}"
-      DINGTALK_ADMIN_USERS: "${DINGTALK_ADMIN_USERS:-}"
-      DINGTALK_ALLOWED_USERS: "${DINGTALK_ALLOWED_USERS:-}"
-      DINGTALK_ALLOWED_GROUPS: "${DINGTALK_ALLOWED_GROUPS:-}"
-      # Discord Bot：Gateway。
-      DISCORD_ENABLED: "${DISCORD_ENABLED:-false}"
-      DISCORD_BOT_TOKEN: "${DISCORD_BOT_TOKEN:-}"
-      DISCORD_ADMIN_USERS: "${DISCORD_ADMIN_USERS:-}"
-      DISCORD_ALLOWED_USERS: "${DISCORD_ALLOWED_USERS:-}"
-      DISCORD_ALLOWED_GROUPS: "${DISCORD_ALLOWED_GROUPS:-}"
-      ACP_ENABLED: "${ACP_ENABLED:-true}"
-      ACP_DEFAULT_MODE: "${ACP_DEFAULT_MODE:-local_coding}"
-      ACP_APPROVAL_MODE: "${ACP_APPROVAL_MODE:-ask}"
-      ACP_ALLOW_OUTSIDE_CWD: "${ACP_ALLOW_OUTSIDE_CWD:-false}"
-      ACP_PROJECT_INSTRUCTIONS: "${ACP_PROJECT_INSTRUCTIONS:-true}"
-      ACP_PERSIST_SESSIONS: "${ACP_PERSIST_SESSIONS:-true}"
-      ACP_COMPACT_THRESHOLD_CHARS: "${ACP_COMPACT_THRESHOLD_CHARS:-240000}"
-      ACP_WARM_POOL_SIZE: "${ACP_WARM_POOL_SIZE:-1}"
-      ACP_REMOTE_URL: "${ACP_REMOTE_URL:-}"
-      ACP_REMOTE_TOKEN: "${ACP_REMOTE_TOKEN:-}"
-      # GitHub Releases 检查仓库（owner/repo）。
-      UPDATE_CHECK_REPO: "${UPDATE_CHECK_REPO:-znc15/MuseConnect}"
+      MUSE_CONNECT_STATIC_DIR: /app/src/muse_connect/web/static
+      MUSE_CONNECT_MOCK: "false"
+      MUSE_CONNECT_LOG_LEVEL: "INFO"
+      ADMIN_TOKEN: ""                 # 必填：控制台登录口令，留空时仅允许本机访问
+      MUSE_COOKIE: ""                 # 可选：muse.ai 的 hatch_sess，也可在控制台 Cookie 页填写
+      # ---- 出站代理（PROXY_ONLY=true 时缺代理直接拦截，绝不直连）----
+      PROXY_ENABLED: ""               # 留空表示按下方代理变量自动判断
+      PROXY_ONLY: "false"
+      HTTP_PROXY: ""
+      HTTPS_PROXY: ""
+      MUSE_PROXY: ""
+      TELEGRAM_PROXY: ""
+      STT_PROXY: ""
+      TTS_PROXY: ""
+      ONEBOT_MEDIA_PROXY: ""
+      NO_PROXY: "localhost,127.0.0.1,::1,host.docker.internal"
+      # ---- Muse 上游轮询 ----
+      MUSE_WATCH_INTERVAL_SEC: "2.5"
+      MUSE_REPLY_TIMEOUT_SEC: "240"
+      MUSE_REPLY_QUIET_SEC: "1.5"
+      MUSE_MEDIA_QUIET_SEC: "15"
+      # ---- 主动推送（运行期可在 Web 控制台 /push 修改）----
+      PROACTIVE_PUSH_ENABLED: "true"
+      PROACTIVE_PUSH_TARGETS: "qq,telegram"
+      PROACTIVE_PUSH_ROUTES: ""
+      PROACTIVE_FORWARD_MODE: "all_unhandled"
+      PROACTIVE_WATCH_BOUND_SESSIONS: "true"
+      PROACTIVE_INCLUDE_SOURCE_PREFIX: "false"
+      # ---- QQ（OneBot v11）----
+      ONEBOT_ENABLED: "false"
+      ONEBOT_MODE: "reverse"          # reverse | forward
+      ONEBOT_FORWARD_WS_URL: "ws://127.0.0.1:3001"
+      ONEBOT_ACCESS_TOKEN: ""
+      QQ_ADMIN_USERS: ""
+      QQ_ALLOWED_USERS: ""
+      QQ_ALLOWED_GROUPS: ""
+      # ---- 官方 QQ Bot：WebSocket 或 /webhooks/qq-bot 回调 ----
+      QQ_BOT_ENABLED: "false"
+      QQ_BOT_APP_ID: ""
+      QQ_BOT_CLIENT_SECRET: ""
+      QQ_BOT_MODE: "websocket"        # websocket | webhook
+      QQ_BOT_SANDBOX: "false"
+      QQ_BOT_ADMIN_USERS: ""
+      QQ_BOT_ALLOWED_USERS: ""
+      QQ_BOT_ALLOWED_GROUPS: ""
+      # ---- Telegram ----
+      TELEGRAM_ENABLED: "false"
+      TELEGRAM_BOT_TOKEN: ""
+      TELEGRAM_ADMIN_USERS: ""
+      TELEGRAM_ALLOWED_USERS: ""
+      TELEGRAM_ALLOWED_GROUPS: ""
+      TELEGRAM_SYNC_COMMANDS: "true"
+      TELEGRAM_REACTIONS_ENABLED: "true"
+      TELEGRAM_REACTION_APPROVALS: "true"
+      TELEGRAM_PARSE_MODE: "HTML"
+      # ---- 飞书 / Lark：长连接或 /webhooks/feishu 回调 ----
+      FEISHU_ENABLED: "false"
+      FEISHU_APP_ID: ""
+      FEISHU_APP_SECRET: ""
+      FEISHU_MODE: "long_connection"  # long_connection | webhook
+      FEISHU_DOMAIN: "feishu"         # feishu | lark
+      FEISHU_VERIFICATION_TOKEN: ""
+      FEISHU_ENCRYPT_KEY: ""
+      FEISHU_ADMIN_USERS: ""
+      FEISHU_ALLOWED_USERS: ""
+      FEISHU_ALLOWED_GROUPS: ""
+      # ---- 钉钉机器人：Stream 模式 ----
+      DINGTALK_ENABLED: "false"
+      DINGTALK_CLIENT_ID: ""
+      DINGTALK_CLIENT_SECRET: ""
+      DINGTALK_ROBOT_CODE: ""
+      DINGTALK_ADMIN_USERS: ""
+      DINGTALK_ALLOWED_USERS: ""
+      DINGTALK_ALLOWED_GROUPS: ""
+      # ---- Discord Bot：Gateway ----
+      DISCORD_ENABLED: "false"
+      DISCORD_BOT_TOKEN: ""
+      DISCORD_ADMIN_USERS: ""
+      DISCORD_ALLOWED_USERS: ""
+      DISCORD_ALLOWED_GROUPS: ""
+      # ---- ACP v1（Agent Client Protocol）与远程桥接 ----
+      ACP_ENABLED: "true"
+      ACP_DEFAULT_MODE: "local_coding"
+      ACP_APPROVAL_MODE: "ask"
+      ACP_ALLOW_OUTSIDE_CWD: "false"
+      ACP_PROJECT_INSTRUCTIONS: "true"
+      ACP_PERSIST_SESSIONS: "true"
+      ACP_COMPACT_THRESHOLD_CHARS: "240000"
+      ACP_WARM_POOL_SIZE: "1"
+      ACP_REMOTE_URL: ""
+      ACP_REMOTE_TOKEN: ""
+      # ---- 语音（OpenAI 兼容 STT / edge-tts）----
+      STT_API_BASE_URL: ""
+      STT_API_KEY: ""
+      STT_MODEL: "whisper-1"
+      STT_LANGUAGE: "zh"
+      TTS_VOICE: "zh-CN-XiaoxiaoNeural"
+      TTS_RATE: "+0%"
+      TTS_DEFAULT_MODE: "auto"
+      # ---- GitHub Releases 检查仓库（owner/repo）----
+      UPDATE_CHECK_REPO: "znc15/MuseConnect"
     ports:
       - "8080:8080"
     volumes:
